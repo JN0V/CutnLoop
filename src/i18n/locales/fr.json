@@ -1,0 +1,91 @@
+{
+  "app": {
+    "name": "CutnLoop"
+  },
+  "home": {
+    "subtitle": "Créez, mixez et bouclez vos audios",
+    "tip": "Changez de mode à tout moment via la barre de navigation"
+  },
+  "nav": {
+    "ringtone": "Sonnerie",
+    "mixer": "Mixeur",
+    "looper": "Looper"
+  },
+  "common": {
+    "play": "Lecture",
+    "pause": "Pause",
+    "stop": "Arrêter",
+    "export": "Exporter",
+    "reset": "Réinitialiser",
+    "newFile": "Nouveau fichier",
+    "loading": "Chargement...",
+    "start": "Début",
+    "end": "Fin",
+    "duration": "Durée",
+    "selection": "Sélection",
+    "settings": "Paramètres",
+    "language": "Langue"
+  },
+  "ringtone": {
+    "title": "Créateur de Sonneries",
+    "subtitle": "Découpez et ajustez l'audio pour créer la sonnerie parfaite",
+    "dropzone": "Déposez un fichier audio ici ou cliquez pour parcourir",
+    "dropzoneFormats": "MP3, WAV, OGG supportés",
+    "clickToChange": "Cliquez pour changer de fichier",
+    "playSelection": "Lire la sélection",
+    "fadeIn": "Fondu d'entrée",
+    "fadeOut": "Fondu de sortie",
+    "startTime": "Début (secondes)",
+    "endTime": "Fin (secondes)",
+    "exporting": "Export en cours...",
+    "exportSuccess": "Export réussi !",
+    "exportError": "Échec de l'export"
+  },
+  "mixer": {
+    "title": "Mixeur Audio",
+    "subtitle": "Éditeur audio multi-pistes avec effets. Combinez plusieurs fichiers audio, ajoutez des transitions et appliquez des effets.",
+    "addTrack": "Ajouter une piste",
+    "removeTrack": "Supprimer la piste",
+    "mute": "Muet",
+    "solo": "Solo",
+    "volume": "Volume",
+    "pan": "Balance",
+    "effects": "Effets",
+    "timeline": "Timeline",
+    "startAt": "Début",
+    "fadeIn": "Fondu entrée",
+    "fadeOut": "Fondu sortie"
+  },
+  "looper": {
+    "title": "Station de Boucles",
+    "subtitle": "Enregistrez et superposez des boucles en temps réel. Créez des rythmes et mélodies en empilant des boucles audio.",
+    "record": "Enregistrer",
+    "recording": "Enregistrement...",
+    "clear": "Effacer",
+    "clearAll": "Tout effacer",
+    "tempo": "Tempo",
+    "bpm": "BPM",
+    "bars": "Mesures",
+    "quantize": "Quantifier",
+    "metronome": "Métronome",
+    "perLoop": "par boucle",
+    "addPad": "Ajouter un pad",
+    "exportMix": "Exporter le mix",
+    "micRequired": "L'accès au microphone est requis pour enregistrer",
+    "allowMic": "Autoriser le micro",
+    "micDenied": "Accès au microphone refusé",
+    "micDeniedHelp": "Activez l'accès au micro dans les paramètres",
+    "countdown": "Démarrage dans..."
+  },
+  "export": {
+    "title": "Exporter l'audio",
+    "format": "Format",
+    "quality": "Qualité",
+    "filename": "Nom du fichier",
+    "filenamePlaceholder": "Entrez le nom du fichier",
+    "download": "Télécharger",
+    "selectFormat": "Choisir le format",
+    "mp3Desc": "Fichier plus petit",
+    "wavDesc": "Qualité sans perte"
+  }
+}

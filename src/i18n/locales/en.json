@@ -1,0 +1,92 @@
+{
+  "app": {
+    "name": "CutnLoop"
+  },
+  "home": {
+    "subtitle": "Create, mix, and loop your audio",
+    "tip": "Switch between modes anytime using the navigation bar"
+  },
+  "nav": {
+    "ringtone": "Ringtone",
+    "mixer": "Mixer",
+    "looper": "Looper"
+  },
+  "common": {
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop",
+    "export": "Export",
+    "reset": "Reset",
+    "cancel": "Cancel",
+    "newFile": "New file",
+    "loading": "Loading...",
+    "start": "Start",
+    "end": "End",
+    "duration": "Duration",
+    "selection": "Selection",
+    "settings": "Settings",
+    "language": "Language"
+  },
+  "ringtone": {
+    "title": "Ringtone Maker",
+    "subtitle": "Cut and trim audio to create the perfect ringtone",
+    "dropzone": "Drop audio file here or click to browse",
+    "dropzoneFormats": "MP3, WAV, OGG supported",
+    "clickToChange": "Click to change file",
+    "playSelection": "Play Selection",
+    "fadeIn": "Fade In",
+    "fadeOut": "Fade Out",
+    "startTime": "Start Time (seconds)",
+    "endTime": "End Time (seconds)",
+    "exporting": "Exporting...",
+    "exportSuccess": "Export successful!",
+    "exportError": "Export failed"
+  },
+  "mixer": {
+    "title": "Audio Mixer",
+    "subtitle": "Multi-track audio editor with effects. Combine multiple audio files, add transitions, and apply effects.",
+    "addTrack": "Add Track",
+    "removeTrack": "Remove Track",
+    "mute": "Mute",
+    "solo": "Solo",
+    "volume": "Volume",
+    "pan": "Pan",
+    "effects": "Effects",
+    "timeline": "Timeline",
+    "startAt": "Start",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out"
+  },
+  "export": {
+    "title": "Export Audio",
+    "format": "Format",
+    "quality": "Quality",
+    "filename": "Filename",
+    "filenamePlaceholder": "Enter filename",
+    "download": "Download",
+    "selectFormat": "Select format",
+    "mp3Desc": "Smaller file",
+    "wavDesc": "Lossless quality"
+  },
+  "looper": {
+    "title": "Loop Station",
+    "subtitle": "Record and layer loops in real-time. Create beats and melodies by stacking audio loops.",
+    "record": "Record",
+    "recording": "Recording...",
+    "clear": "Clear",
+    "clearAll": "Clear All",
+    "tempo": "Tempo",
+    "bpm": "BPM",
+    "bars": "Bars",
+    "quantize": "Quantize",
+    "metronome": "Metronome",
+    "perLoop": "per loop",
+    "addPad": "Add Pad",
+    "exportMix": "Export Mix",
+    "micRequired": "Microphone access is required to record loops",
+    "allowMic": "Allow Microphone",
+    "micDenied": "Microphone access denied",
+    "micDeniedHelp": "Please enable microphone access in your browser/app settings",
+    "countdown": "Starting in..."
+  }
+}
