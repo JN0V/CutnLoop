@@ -1,0 +1,9 @@
+name: workline setup
+description: What the project's build needs before tsc, vite and eslint run.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: {node-version: 22, cache: npm}
+    - run: npm ci
+      shell: bash
