@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Square, Trash2, Volume2, Plus, Download, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useLooperStore } from '../../stores/looperStore';
+import { useLooperStore, MIN_TEMPO, MAX_TEMPO } from '../../stores/looperStore';
 import { Button } from '../../components/ui/Button';
 import { ExportDialog } from '../../components/ui/ExportDialog';
 import { LoopPad } from './LoopPad';
@@ -27,6 +27,15 @@ export function LooperPage() {
     setBars,
     setMasterVolume,
   } = useLooperStore();
+
+  // The text in the tempo field while it is being typed: `9` on the way
+  // to `90` stays on screen, while the tempo stored is kept in range.
+  const [tempoText, setTempoText] = useState(String(tempo));
+  const isEditingTempoRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditingTempoRef.current) setTempoText(String(tempo));
+  }, [tempo]);
 
   const [isExporting, setIsExporting] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
@@ -371,10 +380,18 @@ export function LooperPage() {
           <label className="text-sm text-[var(--color-text-muted)]">{t('looper.tempo')}</label>
           <input
             type="number"
-            min={60}
-            max={200}
-            value={tempo}
-            onChange={(e) => setTempo(parseInt(e.target.value) || 120)}
+            min={MIN_TEMPO}
+            max={MAX_TEMPO}
+            value={tempoText}
+            onFocus={() => { isEditingTempoRef.current = true; }}
+            onChange={(e) => {
+              setTempoText(e.target.value);
+              setTempo(parseInt(e.target.value) || 120);
+            }}
+            onBlur={() => {
+              isEditingTempoRef.current = false;
+              setTempoText(String(useLooperStore.getState().tempo));
+            }}
             className="w-20 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg px-3 py-1.5 text-white text-center"
           />
           <span className="text-sm text-[var(--color-text-muted)]">{t('looper.bpm')}</span>
