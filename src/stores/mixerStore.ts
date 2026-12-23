@@ -31,6 +31,10 @@ interface MixerState {
 
 let trackCounter = 0;
 
+// The length of the mix: the end of the track that ends last.
+const mixDuration = (tracks: MixerTrack[]): number =>
+  Math.max(...tracks.map((t) => t.startOffset + t.duration), 0);
+
 export const useMixerStore = create<MixerState>((set, get) => ({
   tracks: [],
   isPlaying: false,
@@ -64,25 +68,19 @@ export const useMixerStore = create<MixerState>((set, get) => ({
     if (track?.url) {
       URL.revokeObjectURL(track.url);
     }
-    set((state) => ({
-      tracks: state.tracks.filter((t) => t.id !== id),
-    }));
+    set((state) => {
+      const tracks = state.tracks.filter((t) => t.id !== id);
+      return { tracks, totalDuration: mixDuration(tracks) };
+    });
   },
 
   updateTrack: (id: string, updates: Partial<MixerTrack>) => {
-    set((state) => ({
-      tracks: state.tracks.map((t) =>
+    set((state) => {
+      const tracks = state.tracks.map((t) =>
         t.id === id ? { ...t, ...updates } : t
-      ),
-      totalDuration: Math.max(
-        ...state.tracks.map((t) =>
-          t.id === id
-            ? (updates.startOffset ?? t.startOffset) + (updates.duration ?? t.duration)
-            : t.startOffset + t.duration
-        ),
-        0
-      ),
-    }));
+      );
+      return { tracks, totalDuration: mixDuration(tracks) };
+    });
   },
 
   setIsPlaying: (playing: boolean) => set({ isPlaying: playing }),
