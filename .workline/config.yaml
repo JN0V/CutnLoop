@@ -13,3 +13,9 @@ autonomy: normal
 packs:
   - js-jest
   - kotlin-gradle
+roles:
+  tester:
+    settings:
+      # The Vitest suite (src/**/__tests__, *.test.ts), as JUnit. Node 22 comes
+      # from .github/actions/workline-setup; a fresh checkout needs `npm ci`.
+      test-command: npm ci --no-audit --no-fund && npx vitest run --reporter=junit --outputFile={report}
