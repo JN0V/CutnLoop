@@ -95,7 +95,7 @@ export function LooperPage() {
       await getMicStream();
       setError(null);
       return true;
-    } catch (err) {
+    } catch {
       setMicPermission('denied');
       setError(t('looper.micDenied'));
       return false;

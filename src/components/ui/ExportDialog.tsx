@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { X, Download, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
@@ -20,14 +20,17 @@ export function ExportDialog({ isOpen, onClose, onExport, defaultFilename }: Exp
   const [status, setStatus] = useState<ExportStatus>('idle');
   const [errorMsg, setErrorMsg] = useState<string>('');
 
-  // Reset state when dialog opens
-  useEffect(() => {
+  // Reset state when the dialog opens (or its default filename changes while open),
+  // adjusted during render rather than in an effect.
+  const [shown, setShown] = useState({ isOpen, defaultFilename });
+  if (shown.isOpen !== isOpen || shown.defaultFilename !== defaultFilename) {
+    setShown({ isOpen, defaultFilename });
     if (isOpen) {
       setFilename(defaultFilename);
       setStatus('idle');
       setErrorMsg('');
     }
-  }, [isOpen, defaultFilename]);
+  }
 
   if (!isOpen) return null;
 

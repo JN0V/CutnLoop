@@ -36,12 +36,16 @@ export function LoopPad({
   const beatInterval = (60 / tempo) * 1000;
   const totalBeats = bars * 4;
   
+  // Restart the beat when recording stops, adjusted during render rather than in an effect.
+  const [wasRecording, setWasRecording] = useState(pad.isRecording);
+  if (wasRecording !== pad.isRecording) {
+    setWasRecording(pad.isRecording);
+    if (!pad.isRecording) setBeatIndex(0);
+  }
+
   // Sync flash to tempo when recording
   useEffect(() => {
-    if (!pad.isRecording) {
-      setBeatIndex(0);
-      return;
-    }
+    if (!pad.isRecording) return;
     
     const interval = setInterval(() => {
       setBeatIndex((prev) => (prev + 1) % totalBeats);

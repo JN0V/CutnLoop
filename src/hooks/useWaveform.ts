@@ -13,6 +13,8 @@ export function useWaveform({ container, onReady, onRegionUpdate, onTimeUpdate }
   const wavesurferRef = useRef<WaveSurfer | null>(null);
   const regionsRef = useRef<RegionsPlugin | null>(null);
   const [isReady, setIsReady] = useState(false);
+  // The instance as state, so that it can be returned without reading a ref during render.
+  const [wavesurfer, setWavesurfer] = useState<WaveSurfer | null>(null);
 
   const initWaveSurfer = useCallback(() => {
     if (!container.current || wavesurferRef.current) return;
@@ -63,6 +65,7 @@ export function useWaveform({ container, onReady, onRegionUpdate, onTimeUpdate }
     });
 
     wavesurferRef.current = ws;
+    setWavesurfer(ws);
   }, [container, onReady, onRegionUpdate, onTimeUpdate]);
 
   const loadAudio = useCallback(async (url: string) => {
@@ -109,6 +112,7 @@ export function useWaveform({ container, onReady, onRegionUpdate, onTimeUpdate }
     wavesurferRef.current?.destroy();
     wavesurferRef.current = null;
     regionsRef.current = null;
+    setWavesurfer(null);
     setIsReady(false);
   }, []);
 
@@ -126,6 +130,6 @@ export function useWaveform({ container, onReady, onRegionUpdate, onTimeUpdate }
     setRegion,
     destroy,
     isReady,
-    wavesurfer: wavesurferRef.current,
+    wavesurfer,
   };
 }
