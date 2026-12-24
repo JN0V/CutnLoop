@@ -29,6 +29,13 @@ interface LooperState {
   setMasterVolume: (volume: number) => void;
 }
 
+export const MIN_TEMPO = 60;
+export const MAX_TEMPO = 200;
+
+/** Keeps a tempo within MIN_TEMPO to MAX_TEMPO BPM. */
+export const clampTempo = (tempo: number): number =>
+  Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, tempo));
+
 const createInitialPads = (): LoopPad[] => 
   Array.from({ length: 8 }, (_, i) => ({
     id: i,
@@ -96,7 +103,11 @@ export const useLooperStore = create<LooperState>((set) => ({
   })),
 
   setGlobalPlaying: (playing) => set({ isGlobalPlaying: playing }),
-  setTempo: (tempo) => set({ tempo }),
+  // A tempo that is not a number keeps the current one.
+  setTempo: (tempo) =>
+    set((state) => ({
+      tempo: Number.isFinite(tempo) ? clampTempo(tempo) : state.tempo,
+    })),
   setBars: (bars) => set({ bars }),
   setMetronome: (on) => set({ isMetronomeOn: on }),
   setMasterVolume: (volume) => set({ masterVolume: volume }),
