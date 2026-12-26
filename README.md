@@ -1,6 +1,8 @@
 <!-- workline
 sources: [package.json, capacitor.config.ts, android/app/src/main/AndroidManifest.xml, src/features, src/i18n/index.ts]
 checked: 3cc81b8
+judged: b74c39a
+judged-in-parts: b74c39a
 -->
 
 # CutnLoop
