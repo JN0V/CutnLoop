@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { ExportDialog } from '../../components/ui/ExportDialog';
 import { LoopPad } from './LoopPad';
 import { exportAudioBuffer, type ExportFormat } from '../../services/audioExporter';
+import { runExport } from '../../services/exportTask';
 
 export function LooperPage() {
   const { t } = useTranslation();
@@ -31,14 +32,11 @@ export function LooperPage() {
   // The text in the tempo field while it is being typed: `9` on the way
   // to `90` stays on screen, while the tempo stored is kept in range.
   const [tempoText, setTempoText] = useState(String(tempo));
-  const isEditingTempoRef = useRef(false);
-
-  useEffect(() => {
-    if (!isEditingTempoRef.current) setTempoText(String(tempo));
-  }, [tempo]);
+  const [isEditingTempo, setIsEditingTempo] = useState(false);
 
   const [isExporting, setIsExporting] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportName, setExportName] = useState('');
   const [micPermission, setMicPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
   const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -283,8 +281,7 @@ export function LooperPage() {
     const padsWithAudio = pads.filter((p) => p.audioBuffer !== null);
     if (padsWithAudio.length === 0) return;
 
-    setIsExporting(true);
-    try {
+    await runExport(setIsExporting, async () => {
       const ctx = getAudioContext();
       const sampleRate = ctx.sampleRate;
       
@@ -305,11 +302,7 @@ export function LooperPage() {
       
       const renderedBuffer = await offlineContext.startRendering();
       await exportAudioBuffer(renderedBuffer, filename, format);
-    } catch (error) {
-      console.error('Export failed:', error);
-    } finally {
-      setIsExporting(false);
-    }
+    });
   }, [pads, masterVolume, getAudioContext]);
 
   // Update master volume
@@ -382,15 +375,17 @@ export function LooperPage() {
             type="number"
             min={MIN_TEMPO}
             max={MAX_TEMPO}
-            value={tempoText}
-            onFocus={() => { isEditingTempoRef.current = true; }}
+            value={isEditingTempo ? tempoText : String(tempo)}
+            onFocus={() => {
+              setTempoText(String(tempo));
+              setIsEditingTempo(true);
+            }}
             onChange={(e) => {
               setTempoText(e.target.value);
               setTempo(parseInt(e.target.value) || 120);
             }}
             onBlur={() => {
-              isEditingTempoRef.current = false;
-              setTempoText(String(useLooperStore.getState().tempo));
+              setIsEditingTempo(false);
             }}
             className="w-20 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg px-3 py-1.5 text-white text-center"
           />
@@ -483,7 +478,10 @@ export function LooperPage() {
           variant="secondary"
           size="lg"
           className="ml-auto"
-          onClick={() => setShowExportDialog(true)}
+          onClick={() => {
+            setExportName(`loop_mix_${Date.now()}`);
+            setShowExportDialog(true);
+          }}
           disabled={isExporting || !hasAnyPad}
         >
           {isExporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
@@ -506,7 +504,7 @@ export function LooperPage() {
         isOpen={showExportDialog}
         onClose={() => setShowExportDialog(false)}
         onExport={doExport}
-        defaultFilename={`loop_mix_${Date.now()}`}
+        defaultFilename={exportName}
       />
     </div>
   );

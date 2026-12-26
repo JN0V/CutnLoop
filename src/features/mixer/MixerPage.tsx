@@ -9,6 +9,7 @@ import { FileDropzone } from '../../components/ui/FileDropzone';
 import { ExportDialog } from '../../components/ui/ExportDialog';
 import { MixerTrack } from './MixerTrack';
 import { exportAudioBuffer, type ExportFormat } from '../../services/audioExporter';
+import { runExport } from '../../services/exportTask';
 import { applyGainPoints, trackGainPoints } from '../../services/fades';
 
 export function MixerPage() {
@@ -18,6 +19,7 @@ export function MixerPage() {
   
   const [isExporting, setIsExporting] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportName, setExportName] = useState('');
   const playersRef = useRef<Map<string, Tone.Player>>(new Map());
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
@@ -40,6 +42,13 @@ export function MixerPage() {
 
   const gainNodesRef = useRef<Map<string, Tone.Gain>>(new Map());
   const panNodesRef = useRef<Map<string, Tone.Panner>>(new Map());
+
+  const handleStop = useCallback(() => {
+    playersRef.current.forEach((player) => player.stop());
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    setIsPlaying(false);
+    setCurrentTime(0);
+  }, [setIsPlaying, setCurrentTime]);
 
   const handlePlay = useCallback(async () => {
     await Tone.start();
@@ -122,7 +131,7 @@ export function MixerPage() {
       rafRef.current = requestAnimationFrame(updateTime);
     };
     rafRef.current = requestAnimationFrame(updateTime);
-  }, [tracks, currentTime, totalDuration, setIsPlaying, setCurrentTime]);
+  }, [tracks, currentTime, totalDuration, setIsPlaying, setCurrentTime, handleStop]);
 
   // Update volume/pan in real-time
   const handleTrackUpdate = useCallback((trackId: string, updates: Partial<MixerTrackType>) => {
@@ -160,13 +169,6 @@ export function MixerPage() {
     setIsPlaying(false);
   }, [setIsPlaying]);
 
-  const handleStop = useCallback(() => {
-    playersRef.current.forEach((player) => player.stop());
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    setIsPlaying(false);
-    setCurrentTime(0);
-  }, [setIsPlaying, setCurrentTime]);
-
   // Stop playback and clean up when removing a track
   const handleRemoveTrack = useCallback((trackId: string) => {
     // Stop and dispose player for this track
@@ -191,9 +193,7 @@ export function MixerPage() {
 
   const doExport = useCallback(async (filename: string, format: ExportFormat) => {
     if (tracks.length === 0) return;
-    setIsExporting(true);
-    
-    try {
+    await runExport(setIsExporting, async () => {
       const sampleRate = 44100;
       const offlineContext = new OfflineAudioContext(2, Math.ceil(totalDuration * sampleRate), sampleRate);
 
@@ -229,11 +229,7 @@ export function MixerPage() {
 
       const renderedBuffer = await offlineContext.startRendering();
       await exportAudioBuffer(renderedBuffer, filename, format);
-    } catch (error) {
-      console.error('Export failed:', error);
-    } finally {
-      setIsExporting(false);
-    }
+    });
   }, [tracks, totalDuration]);
 
   // Cleanup on unmount
@@ -335,7 +331,10 @@ export function MixerPage() {
                 variant="secondary"
                 size="lg"
                 className="ml-auto"
-                onClick={() => setShowExportDialog(true)}
+                onClick={() => {
+                  setExportName(`mix_${Date.now()}`);
+                  setShowExportDialog(true);
+                }}
                 disabled={isExporting || tracks.length === 0}
               >
                 {isExporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
@@ -351,7 +350,7 @@ export function MixerPage() {
         isOpen={showExportDialog}
         onClose={() => setShowExportDialog(false)}
         onExport={doExport}
-        defaultFilename={`mix_${Date.now()}`}
+        defaultFilename={exportName}
       />
     </div>
   );

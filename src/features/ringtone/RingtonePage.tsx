@@ -10,6 +10,7 @@ import { Slider } from '../../components/ui/Slider';
 import { ExportDialog } from '../../components/ui/ExportDialog';
 import { Waveform } from './Waveform';
 import { exportAudio, type ExportFormat } from '../../services/audioExporter';
+import { runExport } from '../../services/exportTask';
 
 export function RingtonePage() {
   const { t } = useTranslation();
@@ -106,9 +107,8 @@ export function RingtonePage() {
   const doExport = useCallback(async (filename: string, format: ExportFormat) => {
     if (!audioUrl) return;
     
-    setIsExporting(true);
-    try {
-      await exportAudio(audioUrl, {
+    await runExport(setIsExporting, () =>
+      exportAudio(audioUrl, {
         startTime: region.start,
         endTime: region.end,
         fadeIn,
@@ -116,12 +116,8 @@ export function RingtonePage() {
         format,
         filename,
         quality: 192,
-      });
-    } catch (error) {
-      console.error('Export failed:', error);
-    } finally {
-      setIsExporting(false);
-    }
+      }),
+    );
   }, [audioUrl, region, fadeIn, fadeOut]);
 
   const formatTime = (seconds: number) => {
