@@ -142,7 +142,7 @@ export async function saveFileToDevice(blob: Blob, filename: string): Promise<vo
       alert(`✅ Saved to:\nDocuments/CutnLoop/${filename}\n\nFull path: ${result.uri}`);
     } catch (error) {
       console.error('[CutnLoop Export] FAILED:', error);
-      alert(`❌ Save failed:\n${error}`);
+      throw error;
     }
   } else {
     // On web, use download link
