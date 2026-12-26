@@ -9,6 +9,7 @@ import { FileDropzone } from '../../components/ui/FileDropzone';
 import { ExportDialog } from '../../components/ui/ExportDialog';
 import { MixerTrack } from './MixerTrack';
 import { exportAudioBuffer, type ExportFormat } from '../../services/audioExporter';
+import { applyGainPoints, trackGainPoints } from '../../services/fades';
 
 export function MixerPage() {
   const { t } = useTranslation();
@@ -207,7 +208,14 @@ export function MixerPage() {
         source.buffer = audioBuffer;
 
         const gainNode = offlineContext.createGain();
-        gainNode.gain.value = track.volume;
+        const points = trackGainPoints({
+          volume: track.volume,
+          startOffset: track.startOffset,
+          duration: track.duration || audioBuffer.duration,
+          fadeIn: track.fadeIn,
+          fadeOut: track.fadeOut,
+        });
+        applyGainPoints(gainNode.gain, points);
 
         const panNode = offlineContext.createStereoPanner();
         panNode.pan.value = track.pan;
