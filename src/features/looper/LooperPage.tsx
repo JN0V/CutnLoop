@@ -7,6 +7,7 @@ import { ExportDialog } from '../../components/ui/ExportDialog';
 import { LoopPad } from './LoopPad';
 import { exportAudioBuffer, type ExportFormat } from '../../services/audioExporter';
 import { runExport } from '../../services/exportTask';
+import { mixLoops } from '../../services/loopMix';
 
 export function LooperPage() {
   const { t } = useTranslation();
@@ -283,25 +284,22 @@ export function LooperPage() {
 
     await runExport(setIsExporting, async () => {
       const ctx = getAudioContext();
-      const sampleRate = ctx.sampleRate;
-      
-      const maxLength = Math.max(...padsWithAudio.map((p) => p.audioBuffer!.length));
-      const offlineContext = new OfflineAudioContext(2, maxLength, sampleRate);
-      
-      for (const pad of padsWithAudio) {
-        const source = offlineContext.createBufferSource();
-        source.buffer = pad.audioBuffer!;
-        
-        const gainNode = offlineContext.createGain();
-        gainNode.gain.value = pad.volume * masterVolume;
-        
-        source.connect(gainNode);
-        gainNode.connect(offlineContext.destination);
-        source.start(0);
-      }
-      
-      const renderedBuffer = await offlineContext.startRendering();
-      await exportAudioBuffer(renderedBuffer, filename, format);
+
+      // Every shorter loop repeats until the end of the longest, as on Play.
+      const layers = padsWithAudio.map((pad) => {
+        const buffer = pad.audioBuffer!;
+        const channels: Float32Array[] = [];
+        for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
+          channels.push(buffer.getChannelData(c));
+        }
+        return { channels, volume: pad.volume };
+      });
+      const [left, right] = mixLoops(layers, masterVolume);
+
+      const mixBuffer = ctx.createBuffer(2, Math.max(1, left.length), ctx.sampleRate);
+      mixBuffer.getChannelData(0).set(left);
+      mixBuffer.getChannelData(1).set(right);
+      await exportAudioBuffer(mixBuffer, filename, format);
     });
   }, [pads, masterVolume, getAudioContext]);
 
