@@ -68,3 +68,56 @@ describe('tempo entered outside 60 to 200 BPM', () => {
     expect(useLooperStore.getState().tempo).toBe(90);
   });
 });
+
+// Recorded over a loop: the phase a pad keeps, where its recording
+// began on the Loop Station's clock.
+describe('pad phase kept by the looper store', () => {
+  // Given fresh pads (clearAllPads, the store's own reset).
+  beforeEach(() => {
+    useLooperStore.getState().clearAllPads();
+  });
+
+  const padPhase = (id: number) =>
+    useLooperStore.getState().pads.find((p) => p.id === id)?.phase;
+
+  // Given fresh pads
+  // When nothing is recorded, or a buffer is set with no phase
+  // Then each pad's phase is 0.
+  // Clauses: phase 0 on a fresh pad (fails while it is undefined);
+  //   0 after setPadBuffer without a phase.
+  it('gives each pad a phase of 0 at first', () => {
+    expect(padPhase(0)).toBe(0);
+    expect(padPhase(7)).toBe(0);
+
+    useLooperStore.getState().setPadBuffer(1, {} as AudioBuffer);
+    expect(padPhase(1)).toBe(0);
+  });
+
+  // Given pad 3 recorded over a loop, 1.5 s into it
+  // When its buffer is set with setPadBuffer(3, buffer, 1.5)
+  // Then pad 3's phase is 1.5, and pad 0's stays 0.
+  // Clauses: the phase given is kept (1.5), on that pad only.
+  it('keeps the phase given to setPadBuffer on that pad', () => {
+    const buffer = {} as AudioBuffer;
+    useLooperStore.getState().setPadBuffer(3, buffer, 1.5);
+
+    expect(padPhase(3)).toBe(1.5);
+    expect(useLooperStore.getState().pads[3].audioBuffer).toBe(buffer);
+    expect(padPhase(0)).toBe(0);
+  });
+
+  // Given pad 3 with phase 1.5
+  // When it is cleared (clearPad), or all pads are (clearAllPads)
+  // Then its phase is back to 0.
+  it('puts the phase back to 0 after clearPad and clearAllPads', () => {
+    useLooperStore.getState().setPadBuffer(3, {} as AudioBuffer, 1.5);
+    expect(padPhase(3)).toBe(1.5);
+    useLooperStore.getState().clearPad(3);
+    expect(padPhase(3)).toBe(0);
+
+    useLooperStore.getState().setPadBuffer(2, {} as AudioBuffer, 2.25);
+    expect(padPhase(2)).toBe(2.25);
+    useLooperStore.getState().clearAllPads();
+    expect(padPhase(2)).toBe(0);
+  });
+});
