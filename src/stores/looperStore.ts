@@ -6,6 +6,8 @@ export interface LoopPad {
   isRecording: boolean;
   isPlaying: boolean;
   volume: number;
+  /** Where its recording began, in seconds from the Loop Station's clock zero. */
+  phase: number;
 }
 
 interface LooperState {
@@ -17,7 +19,7 @@ interface LooperState {
   masterVolume: number;
   setPadRecording: (id: number, isRecording: boolean) => void;
   setPadPlaying: (id: number, isPlaying: boolean) => void;
-  setPadBuffer: (id: number, buffer: AudioBuffer | null) => void;
+  setPadBuffer: (id: number, buffer: AudioBuffer | null, phase?: number) => void;
   setPadVolume: (id: number, volume: number) => void;
   clearPad: (id: number) => void;
   clearAllPads: () => void;
@@ -43,6 +45,7 @@ const createInitialPads = (): LoopPad[] =>
     isRecording: false,
     isPlaying: false,
     volume: 1,
+    phase: 0,
   }));
 
 export const useLooperStore = create<LooperState>((set) => ({
@@ -67,10 +70,10 @@ export const useLooperStore = create<LooperState>((set) => ({
       ),
     })),
 
-  setPadBuffer: (id, buffer) =>
+  setPadBuffer: (id, buffer, phase = 0) =>
     set((state) => ({
       pads: state.pads.map((pad) =>
-        pad.id === id ? { ...pad, audioBuffer: buffer, isRecording: false } : pad
+        pad.id === id ? { ...pad, audioBuffer: buffer, isRecording: false, phase } : pad
       ),
     })),
 
@@ -85,7 +88,7 @@ export const useLooperStore = create<LooperState>((set) => ({
     set((state) => ({
       pads: state.pads.map((pad) =>
         pad.id === id
-          ? { ...pad, audioBuffer: null, isPlaying: false, isRecording: false }
+          ? { ...pad, audioBuffer: null, isPlaying: false, isRecording: false, phase: 0 }
           : pad
       ),
     })),
@@ -99,6 +102,7 @@ export const useLooperStore = create<LooperState>((set) => ({
       isRecording: false,
       isPlaying: false,
       volume: 1,
+      phase: 0,
     }],
   })),
 
