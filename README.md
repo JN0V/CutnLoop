@@ -29,18 +29,16 @@ Cut and trim audio files to create the perfect ringtone. Features include:
 - Export to MP3 or WAV
 
 ### Audio Mixer
-Multi-track audio editor with effects:
+Multi-track audio editor:
 - Combine multiple audio files
 - Individual track volume and pan controls
-- Mute/solo tracks
-- Add transitions and effects
+- Mute tracks
+- Set when each track starts, with a fade in and a fade out
 
 ### Loop Station
 Record and layer loops in real-time:
 - Create beats and melodies by stacking audio loops
 - Adjustable tempo (BPM)
-- Metronome support
-- Quantization options
 
 ## Tech Stack
 
@@ -56,9 +54,10 @@ Record and layer loops in real-time:
 
 ### Prerequisites
 
-- Node.js 18+
-- npm or yarn
+- Node.js 22.12 or newer
+- npm
 - Android Studio (for Android builds)
+- JDK 21 (current Android Studio brings it)
 
 ### Installation
 
@@ -109,9 +108,12 @@ CutnLoop/
 
 ## Permissions
 
-The app requires the following permissions:
-- **Microphone**: For recording audio loops
-- **Storage**: For importing/exporting audio files
+The app declares the following Android permissions:
+- **RECORD_AUDIO**: for recording audio loops
+- **MODIFY_AUDIO_SETTINGS**: for recording audio loops
+- **INTERNET**: declared by the Capacitor template; the app sends nothing
+- **WRITE_EXTERNAL_STORAGE** (Android 9 and older): for exporting audio files
+- **READ_EXTERNAL_STORAGE** (Android 12L and older): for importing audio files
 
 ## License
 
