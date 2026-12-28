@@ -8,6 +8,7 @@ import { LoopPad } from './LoopPad';
 import { exportAudioBuffer, type ExportFormat } from '../../services/audioExporter';
 import { runExport } from '../../services/exportTask';
 import { mixLoops } from '../../services/loopMix';
+import { loopOffset, phaseOf } from './loopClock';
 
 export function LooperPage() {
   const { t } = useTranslation();
@@ -48,6 +49,9 @@ export function LooperPage() {
   const gainNodesRef = useRef<Map<number, GainNode>>(new Map());
   const masterGainRef = useRef<GainNode | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
+  // The Loop Station's clock zero, on the audio clock: set by the loop
+  // started when none plays, forgotten when the last loop stops.
+  const clockZeroRef = useRef<number | null>(null);
 
   // Initialize audio context
   const getAudioContext = useCallback(() => {
@@ -117,6 +121,8 @@ export function LooperPage() {
         }
       };
 
+      let phase = 0;
+
       mediaRecorder.onstop = async () => {
         const blob = new Blob(recordingChunksRef.current, { type: 'audio/webm' });
         const arrayBuffer = await blob.arrayBuffer();
@@ -136,10 +142,17 @@ export function LooperPage() {
           targetData.set(sourceData.subarray(0, copyLength));
         }
         
-        setPadBuffer(padId, normalizedBuffer);
+        setPadBuffer(padId, normalizedBuffer, phase);
       };
 
       mediaRecorder.start();
+      // Where the recording begins in the loops playing: 0 in silence.
+      const isAnyLoopPlaying = sourceNodesRef.current.size > 0;
+      phase = phaseOf(
+        ctx.currentTime,
+        isAnyLoopPlaying ? clockZeroRef.current : null,
+        loopDuration
+      );
       setPadRecording(padId, true);
 
       setTimeout(() => {
@@ -226,7 +239,17 @@ export function LooperPage() {
     gainNode.gain.value = pad.volume;
 
     source.connect(gainNode);
-    source.start();
+    // The first loop sets the clock; the others join it in time.
+    const now = ctx.currentTime;
+    if (sourceNodesRef.current.size === 0 || clockZeroRef.current === null) {
+      clockZeroRef.current = now - pad.phase;
+      source.start();
+    } else {
+      source.start(
+        0,
+        loopOffset(now, clockZeroRef.current, pad.phase, pad.audioBuffer.duration)
+      );
+    }
 
     sourceNodesRef.current.set(padId, source);
     setPadPlaying(padId, true);
@@ -237,6 +260,9 @@ export function LooperPage() {
     if (source) {
       source.stop();
       sourceNodesRef.current.delete(padId);
+    }
+    if (sourceNodesRef.current.size === 0) {
+      clockZeroRef.current = null;
     }
     setPadPlaying(padId, false);
   }, [setPadPlaying]);
