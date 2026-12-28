@@ -5,18 +5,20 @@ export interface LoopLayer {
   volume: number;
   /**
    * Where the loop's first sample falls in the mix, in samples from its
-   * start: the pad's phase, as Play places it. 0 (the default) starts the
-   * loop at the mix's first sample; before it, the loop's end plays, as
-   * it loops.
+   * start, which is where Play starts: the pad's phase less the phase of
+   * the loop Play starts first, as Play places it. 0 (the default) starts
+   * the loop at the mix's first sample; a negative value, or the loop's
+   * end before it, wraps round, as it loops.
    */
   startSample?: number;
 }
 
 /**
  * The left and right samples of the loop mix, as the Play button plays it:
- * the mix starts at the Loop Station's clock zero and lasts as long as the
- * longest loop; each loop's first sample falls at its `startSample` (0, the
- * mix's start, by default), the loop wrapped round so it fills the mix, and
+ * the mix's first sample is the first sample Play sounds, and the mix lasts
+ * as long as the longest loop; each loop's first sample falls at its
+ * `startSample` counted from there (0, the mix's start, by default), the
+ * loop wrapped round so it fills the mix, and
  * every shorter loop repeats until that end and is cut there.
  * Each loop is scaled by its volume times the master volume; a loop with
  * one channel feeds both sides.
