@@ -311,14 +311,23 @@ export function LooperPage() {
     await runExport(setIsExporting, async () => {
       const ctx = getAudioContext();
 
-      // Every shorter loop repeats until the end of the longest, as on Play.
+      // The file starts where Play starts: at the first sample of the
+      // first pad with a loop, which Play starts from its beginning and
+      // which sets the clock. Each loop falls at its phase counted from
+      // that pad's, as on Play, and every shorter loop repeats until the
+      // end of the longest.
+      const playStartPhase = padsWithAudio[0].phase;
       const layers = padsWithAudio.map((pad) => {
         const buffer = pad.audioBuffer!;
         const channels: Float32Array[] = [];
         for (let c = 0; c < Math.min(2, buffer.numberOfChannels); c++) {
           channels.push(buffer.getChannelData(c));
         }
-        return { channels, volume: pad.volume };
+        return {
+          channels,
+          volume: pad.volume,
+          startSample: Math.round((pad.phase - playStartPhase) * buffer.sampleRate),
+        };
       });
       const [left, right] = mixLoops(layers, masterVolume);
 
