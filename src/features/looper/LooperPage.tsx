@@ -9,6 +9,7 @@ import { exportAudioBuffer, type ExportFormat } from '../../services/audioExport
 import { runExport } from '../../services/exportTask';
 import { mixLoops } from '../../services/loopMix';
 import { loopOffset, phaseOf } from './loopClock';
+import { fillLoopTail } from './loopFill';
 
 export function LooperPage() {
   const { t } = useTranslation();
@@ -135,13 +136,18 @@ export function LooperPage() {
           ctx.sampleRate
         );
         
+        const copyLength = Math.min(rawBuffer.length, targetSamples);
+        const targets: Float32Array[] = [];
         for (let channel = 0; channel < rawBuffer.numberOfChannels; channel++) {
           const sourceData = rawBuffer.getChannelData(channel);
           const targetData = normalizedBuffer.getChannelData(channel);
-          const copyLength = Math.min(sourceData.length, targetSamples);
           targetData.set(sourceData.subarray(0, copyLength));
+          targets.push(targetData);
         }
-        
+        // The recorder returns a little less than the loop's length:
+        // its end is filled with the sound before it, not left silent.
+        fillLoopTail(targets, copyLength, ctx.sampleRate);
+
         setPadBuffer(padId, normalizedBuffer, phase);
       };
 
