@@ -69,9 +69,8 @@ export function MixerPage() {
     await Tone.start();
     if (!isCurrent()) return;
     
-    const now = Tone.now();
-    
     // Create players for all tracks
+    const chains: Array<{ track: MixerTrackType; player: Tone.Player; gainNode: Tone.Gain }> = [];
     for (const track of tracks) {
       if (!track.url || track.muted) continue;
       
@@ -93,11 +92,20 @@ export function MixerPage() {
       playersRef.current.set(track.id, player);
       gainNodesRef.current.set(track.id, gainNode);
       panNodesRef.current.set(track.id, panNode);
-      
-      await player.load(track.url);
-      // Paused, stopped or left while loading: this start is over.
-      if (!isCurrent()) return;
-      
+      chains.push({ track, player, gainNode });
+    }
+
+    // Every track loads before any starts: the audio clock moves on while
+    // they load, so a track started as soon as it loads would come in
+    // late against those loaded before it.
+    await Promise.all(chains.map(({ track, player }) => player.load(track.url!)));
+    // Paused, stopped or left while loading: this start is over.
+    if (!isCurrent()) return;
+
+    // One time for all: each track is placed against it as in the export.
+    const now = Tone.now();
+
+    for (const { track, player, gainNode } of chains) {
       // Calculate when this track should start based on offset
       const trackStartTime = track.startOffset - currentTime;
       const audioOffset = currentTime > track.startOffset ? currentTime - track.startOffset : 0;
