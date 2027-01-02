@@ -65,6 +65,13 @@ const CAPTURED = 0.99;
 // The held note, n samples of it: +0.5, -0.5, +0.5, -0.5, ...
 const heldNote = (n: number) => Float32Array.from({ length: n }, (_, i) => (i % 2 === 0 ? NOTE : -NOTE));
 
+// The real (unfaked) macrotask scheduler, typed here since the app's
+// tsconfig carries no Node types.
+const nextMacrotask = () =>
+  new Promise<void>((resolve) =>
+    (globalThis as unknown as { setImmediate: (fn: () => void) => void }).setImmediate(resolve),
+  );
+
 function fakeBuffer(channels: Float32Array[], sampleRate = SR): AudioBuffer {
   return {
     numberOfChannels: channels.length,
@@ -127,6 +134,7 @@ class FakeMediaRecorder {
   static isTypeSupported() {
     return true;
   }
+  stream: unknown;
   state: 'inactive' | 'recording' = 'inactive';
   mimeType = 'audio/webm';
   ondataavailable: Listener | null = null;
@@ -134,7 +142,9 @@ class FakeMediaRecorder {
   onstart: Listener | null = null;
   private startedAt = 0;
   private listeners: Record<string, Listener[]> = {};
-  constructor(public stream: unknown) {}
+  constructor(stream: unknown) {
+    this.stream = stream;
+  }
   addEventListener(type: string, fn: Listener) {
     (this.listeners[type] ??= []).push(fn);
   }
@@ -190,7 +200,7 @@ async function recordHeldNote(): Promise<AudioBuffer> {
   (padOf(LooperPage(), 0).props.onRecord as () => void)();
   for (let i = 0; i < 400 && !useLooperStore.getState().pads[0].audioBuffer; i++) {
     await vi.advanceTimersByTimeAsync(50);
-    await new Promise((resolve) => setImmediate(resolve));
+    await nextMacrotask();
   }
   const buffer = useLooperStore.getState().pads[0].audioBuffer;
   expect(buffer, 'the page stored no loop for pad 1').not.toBeNull();
