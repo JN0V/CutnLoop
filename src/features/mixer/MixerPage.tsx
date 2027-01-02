@@ -23,6 +23,12 @@ export function MixerPage() {
   const playersRef = useRef<Map<string, Tone.Player>>(new Map());
   const rafRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
+  // Each start of playback, and each Pause or Stop, opens a new session:
+  // a start still loading when its session is over never sounds.
+  const sessionRef = useRef(0);
+  // True while a tap on Play is still loading its tracks: a second tap
+  // then starts nothing more.
+  const startingRef = useRef(false);
 
   // Load shared audio on mount
   useEffect(() => {
@@ -43,18 +49,25 @@ export function MixerPage() {
   const gainNodesRef = useRef<Map<string, Tone.Gain>>(new Map());
   const panNodesRef = useRef<Map<string, Tone.Panner>>(new Map());
 
-  const handleStop = useCallback(() => {
+  // Ends the current session: stops every player, those still loading
+  // included, and the clock.
+  const haltPlayback = useCallback(() => {
+    sessionRef.current += 1;
+    startingRef.current = false;
     playersRef.current.forEach((player) => player.stop());
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  }, []);
+
+  const handleStop = useCallback(() => {
+    haltPlayback();
     setIsPlaying(false);
     setCurrentTime(0);
-  }, [setIsPlaying, setCurrentTime]);
+  }, [haltPlayback, setIsPlaying, setCurrentTime]);
 
-  const handlePlay = useCallback(async () => {
+  const startPlayback = useCallback(async (isCurrent: () => boolean) => {
     await Tone.start();
-    
-    // Stop any existing players first
-    playersRef.current.forEach((player) => player.stop());
+    if (!isCurrent()) return;
     
     const now = Tone.now();
     
@@ -76,11 +89,14 @@ export function MixerPage() {
       gainNode.connect(panNode);
       panNode.toDestination();
       
-      await player.load(track.url);
-      
+      // Known before it loads, so Pause, Stop and leaving the page reach it.
       playersRef.current.set(track.id, player);
       gainNodesRef.current.set(track.id, gainNode);
       panNodesRef.current.set(track.id, panNode);
+      
+      await player.load(track.url);
+      // Paused, stopped or left while loading: this start is over.
+      if (!isCurrent()) return;
       
       // Calculate when this track should start based on offset
       const trackStartTime = track.startOffset - currentTime;
@@ -122,6 +138,7 @@ export function MixerPage() {
     startTimeRef.current = now - currentTime;
 
     const updateTime = () => {
+      if (!isCurrent()) return;
       const elapsed = Tone.now() - startTimeRef.current;
       if (elapsed >= totalDuration) {
         handleStop();
@@ -132,6 +149,21 @@ export function MixerPage() {
     };
     rafRef.current = requestAnimationFrame(updateTime);
   }, [tracks, currentTime, totalDuration, setIsPlaying, setCurrentTime, handleStop]);
+
+  const handlePlay = useCallback(async () => {
+    // A second tap while the first is still loading starts nothing more.
+    if (startingRef.current) return;
+    haltPlayback();
+    const session = sessionRef.current;
+    startingRef.current = true;
+    const isCurrent = () => sessionRef.current === session;
+    try {
+      await startPlayback(isCurrent);
+    } finally {
+      // A start that failed leaves Play free for the next tap.
+      if (isCurrent()) startingRef.current = false;
+    }
+  }, [haltPlayback, startPlayback]);
 
   // Update volume/pan in real-time
   const handleTrackUpdate = useCallback((trackId: string, updates: Partial<MixerTrackType>) => {
@@ -164,10 +196,21 @@ export function MixerPage() {
   }, [updateTrack, tracks]);
 
   const handlePause = useCallback(() => {
-    playersRef.current.forEach((player) => player.stop());
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    haltPlayback();
     setIsPlaying(false);
-  }, [setIsPlaying]);
+  }, [haltPlayback, setIsPlaying]);
+
+  // Clear All takes the controls away: the sound goes with them.
+  const handleClearAll = useCallback(() => {
+    handleStop();
+    playersRef.current.forEach((player) => player.dispose());
+    playersRef.current.clear();
+    gainNodesRef.current.forEach((node) => node.dispose());
+    gainNodesRef.current.clear();
+    panNodesRef.current.forEach((node) => node.dispose());
+    panNodesRef.current.clear();
+    clearTracks();
+  }, [handleStop, clearTracks]);
 
   // Stop playback and clean up when removing a track
   const handleRemoveTrack = useCallback((trackId: string) => {
@@ -235,6 +278,7 @@ export function MixerPage() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      sessionRef.current += 1;
       playersRef.current.forEach((player) => player.dispose());
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
@@ -257,7 +301,7 @@ export function MixerPage() {
           </p>
         </div>
         {tracks.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearTracks}>
+          <Button variant="ghost" size="sm" onClick={handleClearAll}>
             <Trash2 className="w-4 h-4" />
             {t('looper.clearAll')}
           </Button>
