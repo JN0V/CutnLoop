@@ -65,12 +65,12 @@ const CAPTURED = 0.99;
 // The held note, n samples of it: +0.5, -0.5, +0.5, -0.5, ...
 const heldNote = (n: number) => Float32Array.from({ length: n }, (_, i) => (i % 2 === 0 ? NOTE : -NOTE));
 
-// The real (unfaked) macrotask scheduler, typed here since the app's
-// tsconfig carries no Node types.
-const nextMacrotask = () =>
-  new Promise<void>((resolve) =>
-    (globalThis as unknown as { setImmediate: (fn: () => void) => void }).setImmediate(resolve),
-  );
+// The real setTimeout, kept when this module loads, before
+// beforeEach fakes the timers: the fake timers replace the global,
+// not this reference. It lets the page's blob read (a real macrotask
+// in Node) settle between two steps of the fake clock.
+const realSetTimeout = globalThis.setTimeout;
+const nextMacrotask = () => new Promise<void>((resolve) => realSetTimeout(resolve, 0));
 
 function fakeBuffer(channels: Float32Array[], sampleRate = SR): AudioBuffer {
   return {
